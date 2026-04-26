@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DevPulse — Developer Productivity Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --surface3: #1e1e28;
+    --border: rgba(255,255,255,0.06);
+    --border-bright: rgba(255,255,255,0.12);
+    --text: #f0f0f8;
+    --muted: #7a7a9a;
+    --accent: #7c6af7;
+    --accent2: #4ecdc4;
+    --accent3: #f7c36a;
+    --danger: #ff6b6b;
+    --success: #4ecdc4;
+    --warn: #f7c36a;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* Grid background */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* =================== HEADER =================== */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 0 32px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-mark {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .logo-name { color: var(--text); }
+  .logo-name span { color: var(--accent); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border-bright);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* =================== LAYOUT =================== */
+  .app-container {
+    position: relative;
+    z-index: 1;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px 32px 80px;
+  }
+
+  /* =================== SELECTOR BAR =================== */
+  .selector-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+
+  .selector-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .select-group {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .select-group select {
+    appearance: none;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 36px 10px 14px;
+    cursor: pointer;
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a7a9a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+
+  .select-group select option { background: #1a1a2e; }
+
+  .select-divider {
+    width: 1px;
+    height: 24px;
+    background: var(--border-bright);
+  }
+
+  /* =================== DEVELOPER HERO =================== */
+  .dev-hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.5s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .dev-identity-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 28px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dev-identity-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .avatar-ring {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+  }
+
+  .avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+
+  .avatar-ring::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  .dev-info { flex: 1; }
+
+  .dev-name {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+
+  .dev-meta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .meta-chip.team { color: var(--accent); border-color: rgba(124,106,247,0.3); background: rgba(124,106,247,0.08); }
+  .meta-chip.level { color: var(--accent2); border-color: rgba(78,205,196,0.3); background: rgba(78,205,196,0.08); }
+  .meta-chip.service { color: var(--accent3); border-color: rgba(247,195,106,0.3); background: rgba(247,195,106,0.08); }
+
+  /* Pattern badge */
+  .pattern-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pattern-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+
+  .pattern-value {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+  }
+
+  .pattern-value.healthy { color: var(--success); }
+  .pattern-value.quality { color: var(--warn); }
+  .pattern-value.review { color: var(--danger); }
+
+  .pattern-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .pattern-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .pattern-bar.healthy { background: linear-gradient(90deg, var(--success), transparent); }
+  .pattern-bar.quality { background: linear-gradient(90deg, var(--warn), transparent); }
+  .pattern-bar.review { background: linear-gradient(90deg, var(--danger), transparent); }
+
+  /* =================== METRICS GRID =================== */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 18px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: default;
+    opacity: 0;
+    animation: fadeUp 0.5s ease forwards;
+  }
+
+  .metric-card:hover {
+    border-color: var(--border-bright);
+    transform: translateY(-2px);
+  }
+
+  .metric-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--card-accent, var(--accent)), transparent);
+    opacity: 0.6;
+  }
+
+  .metric-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    margin-bottom: 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+  }
+
+  .metric-name {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .metric-value {
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .metric-unit {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .metric-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 5px;
+  }
+
+  .trend-good { background: rgba(78,205,196,0.12); color: var(--success); }
+  .trend-warn { background: rgba(247,195,106,0.12); color: var(--warn); }
+  .trend-bad  { background: rgba(255,107,107,0.12); color: var(--danger); }
+  .trend-neutral { background: rgba(122,122,154,0.12); color: var(--muted); }
+
+  /* =================== INSIGHT PANEL =================== */
+  .insight-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.5s ease 0.2s forwards;
+  }
+
+  .insight-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 26px;
+    position: relative;
+  }
+
+  .insight-card-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .insight-card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* AI Insight */
+  .ai-insight-body {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+    min-height: 80px;
+  }
+
+  .ai-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .loading-dots span {
+    display: inline-block;
+    width: 4px; height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: dot-bounce 1.4s ease-in-out infinite;
+    margin: 0 2px;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes dot-bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Next Steps */
+  .next-steps-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .next-step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: border-color 0.2s;
+  }
+
+  .next-step-item:hover { border-color: var(--border-bright); }
+
+  .step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: rgba(124,106,247,0.15);
+    border: 1px solid rgba(124,106,247,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .step-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .step-text strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* =================== CHARTS =================== */
+  .charts-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.5s ease 0.3s forwards;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 24px;
+  }
+
+  .chart-card-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Bar chart */
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 56px;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .bar-label {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bar-track {
+    height: 20px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 6px;
+  }
+
+  .bar-val {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.7);
+  }
+
+  /* Radar-style comparison */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .compare-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .compare-metric-name {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .compare-values {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .compare-vs {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .compare-delta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .delta-better { color: var(--success); background: rgba(78,205,196,0.1); }
+  .delta-worse  { color: var(--danger);  background: rgba(255,107,107,0.1); }
+  .delta-same   { color: var(--muted);   background: rgba(122,122,154,0.1); }
+
+  /* =================== MANAGER VIEW =================== */
+  .manager-section {
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.5s ease 0.4s forwards;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  .section-subtitle {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .manager-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .manager-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+  }
+
+  .manager-card:hover {
+    border-color: var(--border-bright);
+    transform: translateY(-1px);
+  }
+
+  .manager-card.active {
+    border-color: rgba(124,106,247,0.4);
+    background: rgba(124,106,247,0.05);
+  }
+
+  .manager-name {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .manager-team {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .manager-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .manager-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  .manager-stat-label { color: var(--muted); }
+
+  .manager-stat-value {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .signal-badge {
+    display: inline-flex;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    margin-top: 10px;
+  }
+
+  .signal-healthy { background: rgba(78,205,196,0.1); color: var(--success); border: 1px solid rgba(78,205,196,0.25); }
+  .signal-watch   { background: rgba(247,195,106,0.1); color: var(--warn);    border: 1px solid rgba(247,195,106,0.25); }
+  .signal-review  { background: rgba(255,107,107,0.1); color: var(--danger);  border: 1px solid rgba(255,107,107,0.25); }
+
+  /* =================== TABS =================== */
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 4px;
+    border-radius: 12px;
+    width: fit-content;
+  }
+
+  .tab-btn {
+    padding: 8px 18px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    background: var(--surface3);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+  }
+
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* =================== PAGE SECTIONS =================== */
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+
+  /* =================== SCROLLBAR =================== */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+  /* =================== MONTH TOGGLE =================== */
+  .month-toggle {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-left: auto;
+  }
+
+  .month-btn {
+    padding: 8px 16px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .month-btn.active {
+    background: var(--surface3);
+    color: var(--text);
+    border-right: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+  }
+
+  /* =================== SPARKLINE =================== */
+  .sparkline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .sparkline-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    width: 30px;
+  }
+
+  svg.spark { overflow: visible; }
+
+  /* =================== AI BUTTON =================== */
+  .ai-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    background: rgba(124,106,247,0.12);
+    border: 1px solid rgba(124,106,247,0.3);
+    border-radius: 8px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .ai-btn:hover {
+    background: rgba(124,106,247,0.2);
+    border-color: rgba(124,106,247,0.5);
+  }
+
+  .ai-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* =================== STAGGER ANIMATION =================== */
+  .metric-card:nth-child(1) { animation-delay: 0.05s; }
+  .metric-card:nth-child(2) { animation-delay: 0.10s; }
+  .metric-card:nth-child(3) { animation-delay: 0.15s; }
+  .metric-card:nth-child(4) { animation-delay: 0.20s; }
+  .metric-card:nth-child(5) { animation-delay: 0.25s; }
+
+  /* =================== RESPONSIVE =================== */
+  @media (max-width: 1024px) {
+    .metrics-grid { grid-template-columns: repeat(3, 1fr); }
+    .dev-hero, .insight-section, .charts-section { grid-template-columns: 1fr; }
+    .manager-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .app-container { padding: 16px 16px 60px; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .manager-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">DP</div>
+    <span class="logo-name">Dev<span>Pulse</span></span>
+  </div>
+  <div class="header-right">
+    <div class="pill-badge">
+      <div class="live-dot"></div>
+      Live · Q2 2026
+    </div>
+    <div class="pill-badge">8 developers</div>
+  </div>
+</header>
+
+<div class="app-container">
+
+  <!-- TAB BAR -->
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;flex-wrap:wrap;">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('ic')">Individual Contributor</button>
+      <button class="tab-btn" onclick="switchTab('manager')">Manager View</button>
+    </div>
+    <div class="month-toggle">
+      <button class="month-btn active" id="mb-mar" onclick="setMonth('2026-03')">Mar 2026</button>
+      <button class="month-btn" id="mb-apr" onclick="setMonth('2026-04')">Apr 2026</button>
+    </div>
+  </div>
+
+  <!-- =================== IC VIEW =================== -->
+  <div id="page-ic" class="page-section active">
+
+    <!-- SELECTOR -->
+    <div class="selector-bar">
+      <span class="selector-label">Viewing</span>
+      <div class="select-group">
+        <select id="dev-select" onchange="loadDev()">
+          <option value="DEV-001">Ava Chen</option>
+          <option value="DEV-002">Noah Patel</option>
+          <option value="DEV-006">Ishan Mehta</option>
+          <option value="DEV-003">Mia Lopez</option>
+          <option value="DEV-004">Lucas Reed</option>
+          <option value="DEV-008">Zara Khan</option>
+          <option value="DEV-005">Emma Roy</option>
+          <option value="DEV-007">Owen Brooks</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- DEV HERO -->
+    <div class="dev-hero" id="dev-hero">
+      <div class="dev-identity-card">
+        <div class="avatar-ring">
+          <div class="avatar" id="dev-avatar" style="background: linear-gradient(135deg, #7c6af7, #4ecdc4);">AC</div>
+        </div>
+        <div class="dev-info">
+          <div class="dev-name" id="dev-name">Ava Chen</div>
+          <div style="font-size:13px;color:var(--muted)" id="dev-mgr">under Rina Kapoor</div>
+          <div class="dev-meta">
+            <span class="meta-chip team" id="dev-team">Payments API</span>
+            <span class="meta-chip level" id="dev-level">SDE2</span>
+            <span class="meta-chip service" id="dev-service">backend</span>
+          </div>
+        </div>
+      </div>
+      <div class="pattern-card" id="pattern-card">
+        <div class="pattern-label">Pattern analysis</div>
+        <div class="pattern-value" id="pattern-value">—</div>
+        <div class="pattern-desc" id="pattern-desc">Loading...</div>
+        <div class="pattern-bar" id="pattern-bar"></div>
+      </div>
+    </div>
+
+    <!-- METRICS GRID -->
+    <div class="metrics-grid" id="metrics-grid"></div>
+
+    <!-- INSIGHT + NEXT STEPS -->
+    <div class="insight-section">
+      <div class="insight-card">
+        <div class="insight-card-title">
+          AI interpretation
+          <button class="ai-btn" id="ai-btn" onclick="getAIInsight()">
+            <span>⚡</span> Generate insight
+          </button>
+        </div>
+        <div class="ai-insight-body" id="ai-insight">
+          <div style="color:var(--muted);font-size:14px;line-height:1.6">
+            Click "Generate insight" to get an AI-powered interpretation of this developer's metrics and what they mean for their productivity story.
+          </div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-card-title">Recommended next steps</div>
+        <div class="next-steps-list" id="next-steps"></div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="charts-section">
+      <div class="chart-card">
+        <div class="chart-card-title">
+          <span>Team comparison — cycle time (days)</span>
+        </div>
+        <div class="bar-chart" id="bar-chart"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">
+          <span>Month-over-month delta</span>
+        </div>
+        <div class="compare-grid" id="compare-grid"></div>
+      </div>
+    </div>
+
+  </div><!-- /page-ic -->
+
+  <!-- =================== MANAGER VIEW =================== -->
+  <div id="page-manager" class="page-section">
+    <div class="manager-section" style="opacity:1;animation:none">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Team health overview</div>
+          <div class="section-subtitle" id="mgr-month-label">March 2026 · 3 teams · 8 developers</div>
+        </div>
+      </div>
+      <div class="manager-grid" id="manager-grid"></div>
+    </div>
+
+    <!-- Team member breakdown -->
+    <div class="chart-card" style="margin-top:16px">
+      <div class="chart-card-title">
+        <span>All developers — lead time ranking (days)</span>
+        <span id="mgr-period" style="color:var(--accent)">Mar 2026</span>
+      </div>
+      <div class="bar-chart" id="mgr-bar-chart" style="margin-top:8px"></div>
+    </div>
+  </div><!-- /page-manager -->
+
+</div><!-- /app-container -->
+
+<script>
+// =================== DATA ===================
+const DATA = {
+  developers: {
+    'DEV-001': { name:'Ava Chen',    manager:'Rina Kapoor',  team:'Payments API',  level:'SDE2', service:'backend',  color:'#7c6af7,#4ecdc4' },
+    'DEV-002': { name:'Noah Patel',  manager:'Rina Kapoor',  team:'Payments API',  level:'SDE1', service:'backend',  color:'#f7c36a,#f97316' },
+    'DEV-006': { name:'Ishan Mehta', manager:'Rina Kapoor',  team:'Payments API',  level:'SDE3', service:'backend',  color:'#4ecdc4,#06b6d4' },
+    'DEV-003': { name:'Mia Lopez',   manager:'Samir Gupta',  team:'Checkout Web',  level:'SDE1', service:'frontend', color:'#ff6b9d,#ec4899' },
+    'DEV-004': { name:'Lucas Reed',  manager:'Samir Gupta',  team:'Checkout Web',  level:'SDE2', service:'frontend', color:'#a78bfa,#8b5cf6' },
+    'DEV-008': { name:'Zara Khan',   manager:'Samir Gupta',  team:'Checkout Web',  level:'SDE1', service:'frontend', color:'#34d399,#10b981' },
+    'DEV-005': { name:'Emma Roy',    manager:'Priya Nair',   team:'Mobile Growth', level:'SDE1', service:'mobile',   color:'#fb923c,#f97316' },
+    'DEV-007': { name:'Owen Brooks', manager:'Priya Nair',   team:'Mobile Growth', level:'SDE2', service:'mobile',   color:'#60a5fa,#3b82f6' },
+  },
+  metrics: {
+    'DEV-001|2026-03': { issues:2, prs:2, deploys:2, bugs:0, cycle:3.95, lead:2.40, bugRate:0,   pattern:'Healthy flow' },
+    'DEV-001|2026-04': { issues:2, prs:2, deploys:2, bugs:0, cycle:3.90, lead:3.35, bugRate:0,   pattern:'Healthy flow' },
+    'DEV-002|2026-03': { issues:2, prs:2, deploys:2, bugs:0, cycle:5.90, lead:4.30, bugRate:0,   pattern:'Healthy flow' },
+    'DEV-002|2026-04': { issues:2, prs:2, deploys:2, bugs:1, cycle:5.40, lead:3.75, bugRate:0.5, pattern:'Quality watch' },
+    'DEV-006|2026-03': { issues:2, prs:2, deploys:2, bugs:0, cycle:3.75, lead:2.35, bugRate:0,   pattern:'Healthy flow' },
+    'DEV-006|2026-04': { issues:2, prs:2, deploys:2, bugs:1, cycle:3.70, lead:2.35, bugRate:0.5, pattern:'Quality watch' },
+    'DEV-003|2026-03': { issues:2, prs:2, deploys:2, bugs:1, cycle:4.05, lead:3.85, bugRate:0.5, pattern:'Quality watch' },
+    'DEV-003|2026-04': { issues:2, prs:2, deploys:2, bugs:0, cycle:3.05, lead:3.55, bugRate:0,   pattern:'Healthy flow' },
+    'DEV-004|2026-03': { issues:2, prs:2, deploys:2, bugs:0, cycle:3.85, lead:2.10, bugRate:0,   pattern:'Healthy flow' },
+    'DEV-004|2026-04': { issues:2, prs:2, deploys:2, bugs:0, cycle:3.55, lead:2.90, bugRate:0,   pattern:'Healthy flow' },
+    'DEV-008|2026-03': { issues:2, prs:2, deploys:2, bugs:0, cycle:3.80, lead:3.15, bugRate:0,   pattern:'Healthy flow' },
+    'DEV-008|2026-04': { issues:2, prs:2, deploys:2, bugs:1, cycle:3.85, lead:3.40, bugRate:0.5, pattern:'Quality watch' },
+    'DEV-005|2026-03': { issues:2, prs:2, deploys:2, bugs:1, cycle:5.95, lead:4.95, bugRate:0.5, pattern:'Quality watch' },
+    'DEV-005|2026-04': { issues:2, prs:2, deploys:2, bugs:0, cycle:6.50, lead:4.70, bugRate:0,   pattern:'Needs review' },
+    'DEV-007|2026-03': { issues:2, prs:2, deploys:2, bugs:1, cycle:4.55, lead:4.30, bugRate:0.5, pattern:'Quality watch' },
+    'DEV-007|2026-04': { issues:2, prs:2, deploys:2, bugs:0, cycle:4.80, lead:3.65, bugRate:0,   pattern:'Healthy flow' },
+  },
+  managers: {
+    'MGR-01': { name:'Rina Kapoor',  devs:['DEV-001','DEV-002','DEV-006'], team:'Payments API' },
+    'MGR-02': { name:'Samir Gupta',  devs:['DEV-003','DEV-004','DEV-008'], team:'Checkout Web' },
+    'MGR-03': { name:'Priya Nair',   devs:['DEV-005','DEV-007'],           team:'Mobile Growth' },
+  },
+  managerMetrics: {
+    'MGR-01|2026-03': { lead:3.02, cycle:4.53, bugRate:0,    signal:'Healthy flow' },
+    'MGR-01|2026-04': { lead:3.15, cycle:4.33, bugRate:0.33, signal:'Watch bottlenecks' },
+    'MGR-02|2026-03': { lead:3.03, cycle:3.90, bugRate:0.17, signal:'Watch bottlenecks' },
+    'MGR-02|2026-04': { lead:3.28, cycle:3.48, bugRate:0.17, signal:'Watch bottlenecks' },
+    'MGR-03|2026-03': { lead:4.63, cycle:5.25, bugRate:0.5,  signal:'Needs attention' },
+    'MGR-03|2026-04': { lead:4.18, cycle:5.65, bugRate:0,    signal:'Watch bottlenecks' },
+  }
+};
+
+const NEXT_STEPS = {
+  'Healthy flow': [
+    { text: '<strong>Keep PR sizes consistent.</strong> Your current lead time is healthy — avoid letting large PRs creep in as scope increases.' },
+    { text: '<strong>Document your review patterns.</strong> Your cycle time is efficient; capture what\'s working and share it with newer team members.' },
+  ],
+  'Quality watch': [
+    { text: '<strong>Trace the escaped bug\'s root cause.</strong> One bug per 2 issues is a signal — check if it\'s a test gap, an edge case, or release config. Fix the pattern, not just the bug.' },
+    { text: '<strong>Separate review delay from deployment delay.</strong> Identify whether your lead time slack is in the review wait window or in the CI pipeline before prescribing a fix.' },
+  ],
+  'Needs review': [
+    { text: '<strong>Scope down your tickets.</strong> Cycle time above 6 days often means tickets are too large. Split the next epic into 2–3 day slices.' },
+    { text: '<strong>Request a sync with your manager.</strong> Sustained slow cycle time with acceptable quality still needs a conversation — it may be blockers or unclear requirements, not velocity.' },
+  ],
+};
+
+const PATTERN_DESCS = {
+  'Healthy flow':  'Shipping consistently with good quality. Metrics are within target range.',
+  'Quality watch': 'Velocity is good, but an escaped bug signals a quality gap to address.',
+  'Needs review':  'Cycle time is elevated. This developer may need scope support or unblocking.',
+};
+
+const AVATAR_COLORS = {
+  'DEV-001':'#7c6af7,#4ecdc4','DEV-002':'#f7c36a,#f97316','DEV-006':'#4ecdc4,#06b6d4',
+  'DEV-003':'#ff6b9d,#ec4899','DEV-004':'#a78bfa,#8b5cf6','DEV-008':'#34d399,#10b981',
+  'DEV-005':'#fb923c,#f97316','DEV-007':'#60a5fa,#3b82f6',
+};
+
+// =================== STATE ===================
+let currentDev = 'DEV-001';
+let currentMonth = '2026-03';
+let currentTab = 'ic';
+
+// =================== UTILITIES ===================
+function initials(name) { return name.split(' ').map(n=>n[0]).join(''); }
+function fmt(n, dec=1) { return parseFloat(n).toFixed(dec); }
+
+function getMetric(devId, month) {
+  return DATA.metrics[`${devId}|${month}`] || null;
+}
+
+function getOtherMonth(month) {
+  return month === '2026-03' ? '2026-04' : '2026-03';
+}
+
+function patternClass(pattern) {
+  if(pattern === 'Healthy flow') return 'healthy';
+  if(pattern === 'Quality watch') return 'quality';
+  return 'review';
+}
+
+function signalClass(signal) {
+  if(signal === 'Healthy flow') return 'signal-healthy';
+  if(signal === 'Watch bottlenecks' || signal === 'Quality watch') return 'signal-watch';
+  return 'signal-review';
+}
+
+// =================== RENDER IC ===================
+function loadDev() {
+  currentDev = document.getElementById('dev-select').value;
+  renderIC();
+}
+
+function renderIC() {
+  const dev = DATA.developers[currentDev];
+  const m = getMetric(currentDev, currentMonth);
+  if(!m) return;
+
+  // Hero
+  const colors = AVATAR_COLORS[currentDev].split(',');
+  document.getElementById('dev-avatar').style.background = `linear-gradient(135deg, ${colors[0]}, ${colors[1]})`;
+  document.getElementById('dev-avatar').textContent = initials(dev.name);
+  document.getElementById('dev-name').textContent = dev.name;
+  document.getElementById('dev-mgr').textContent = `under ${dev.manager}`;
+  document.getElementById('dev-team').textContent = dev.team;
+  document.getElementById('dev-level').textContent = dev.level;
+  document.getElementById('dev-service').textContent = dev.service;
+
+  // Pattern
+  const pc = patternClass(m.pattern);
+  document.getElementById('pattern-value').textContent = m.pattern;
+  document.getElementById('pattern-value').className = `pattern-value ${pc}`;
+  document.getElementById('pattern-desc').textContent = PATTERN_DESCS[m.pattern];
+  document.getElementById('pattern-bar').className = `pattern-bar ${pc}`;
+
+  // Metrics
+  renderMetricCards(m);
+
+  // Next steps
+  renderNextSteps(m.pattern);
+
+  // Charts
+  renderBarChart();
+  renderCompareGrid(m);
+
+  // Reset AI insight
+  document.getElementById('ai-insight').innerHTML = `<div style="color:var(--muted);font-size:14px;line-height:1.6">Click "Generate insight" to get an AI-powered interpretation of ${dev.name}'s metrics.</div>`;
+  document.getElementById('ai-btn').disabled = false;
+}
+
+function renderMetricCards(m) {
+  const cards = [
+    { name:'Lead Time', value:fmt(m.lead), unit:'days', icon:'🚀', accent:'#7c6af7', good: m.lead < 4, trend: m.lead < 4 ? 'good' : m.lead < 6 ? 'warn' : 'bad', trendText: m.lead < 4 ? 'On target' : m.lead < 6 ? 'Borderline' : 'Elevated' },
+    { name:'Cycle Time', value:fmt(m.cycle), unit:'days', icon:'⏱', accent:'#4ecdc4', good: m.cycle < 5, trend: m.cycle < 5 ? 'good' : m.cycle < 7 ? 'warn' : 'bad', trendText: m.cycle < 5 ? 'Healthy' : m.cycle < 7 ? 'Watch' : 'Slow' },
+    { name:'PR Throughput', value:m.prs, unit:'merged PRs', icon:'🔀', accent:'#a78bfa', trend:'neutral', trendText:'Consistent' },
+    { name:'Deploy Freq', value:m.deploys, unit:'deployments', icon:'📦', accent:'#f7c36a', trend:'neutral', trendText:'Regular cadence' },
+    { name:'Bug Rate', value:fmt(m.bugRate * 100, 0)+'%', unit:'escaped to prod', icon:'🐛', accent: m.bugRate > 0 ? '#ff6b6b' : '#4ecdc4', trend: m.bugRate === 0 ? 'good' : m.bugRate < 0.3 ? 'warn' : 'bad', trendText: m.bugRate === 0 ? 'Clean' : 'Escaped bug' },
+  ];
+
+  document.getElementById('metrics-grid').innerHTML = cards.map((c,i) => `
+    <div class="metric-card" style="--card-accent:${c.accent};animation-delay:${0.05+i*0.05}s">
+      <div class="metric-icon">${c.icon}</div>
+      <div class="metric-name">${c.name}</div>
+      <div class="metric-value" style="color:${c.accent}">${c.value}</div>
+      <div class="metric-unit">${c.unit}</div>
+      <div class="metric-trend trend-${c.trend}">${c.trendText}</div>
+    </div>
+  `).join('');
+}
+
+function renderNextSteps(pattern) {
+  const steps = NEXT_STEPS[pattern] || NEXT_STEPS['Healthy flow'];
+  document.getElementById('next-steps').innerHTML = steps.map((s,i) => `
+    <div class="next-step-item">
+      <div class="step-num">${i+1}</div>
+      <div class="step-text">${s.text}</div>
+    </div>
+  `).join('');
+}
+
+function renderBarChart() {
+  const allDevs = Object.keys(DATA.developers);
+  const rows = allDevs.map(id => {
+    const m = getMetric(id, currentMonth);
+    if(!m) return null;
+    return { name: DATA.developers[id].name.split(' ')[0], value: m.cycle, id };
+  }).filter(Boolean).sort((a,b) => a.value - b.value);
+
+  const max = Math.max(...rows.map(r=>r.value));
+  const colors = ['#4ecdc4','#4ecdc4','#4ecdc4','#7c6af7','#f7c36a','#f7c36a','#ff6b6b','#ff6b6b'];
+
+  document.getElementById('bar-chart').innerHTML = rows.map((r,i) => {
+    const pct = (r.value/max*100).toFixed(1);
+    const isActive = r.id === currentDev;
+    const col = isActive ? 'var(--accent)' : (r.value < 4.5 ? 'var(--success)' : r.value < 6 ? 'var(--warn)' : 'var(--danger)');
+    return `<div class="bar-row">
+      <div class="bar-label" style="${isActive?'color:var(--text);font-weight:500':''}">${r.name}${isActive?' ◀':''}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%;background:${col}">
+          <span class="bar-val">${fmt(r.value)}</span>
+        </div>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);text-align:right">${fmt(r.value)}d</div>
+    </div>`;
+  }).join('');
+}
+
+function renderCompareGrid(m) {
+  const otherMonth = getOtherMonth(currentMonth);
+  const mOther = getMetric(currentDev, otherMonth);
+  if(!mOther) {
+    document.getElementById('compare-grid').innerHTML = `<div style="color:var(--muted);font-size:13px">No comparison data</div>`;
+    return;
+  }
+
+  const otherLabel = otherMonth === '2026-03' ? 'Mar' : 'Apr';
+  const curLabel   = currentMonth === '2026-03' ? 'Mar' : 'Apr';
+
+  const comparisons = [
+    { name:'Lead Time', cur:m.lead, prev:mOther.lead, unit:'d', lowerBetter:true },
+    { name:'Cycle Time', cur:m.cycle, prev:mOther.cycle, unit:'d', lowerBetter:true },
+    { name:'Bug Rate', cur:m.bugRate*100, prev:mOther.bugRate*100, unit:'%', lowerBetter:true },
+    { name:'Deploy Freq', cur:m.deploys, prev:mOther.deploys, unit:'', lowerBetter:false },
+  ];
+
+  document.getElementById('compare-grid').innerHTML = comparisons.map(c => {
+    const delta = c.cur - c.prev;
+    const better = c.lowerBetter ? delta < 0 : delta > 0;
+    const worse = c.lowerBetter ? delta > 0 : delta < 0;
+    const dClass = better ? 'delta-better' : worse ? 'delta-worse' : 'delta-same';
+    const dSign = delta > 0 ? '+' : '';
+    const dText = delta === 0 ? '—' : `${dSign}${fmt(Math.abs(delta),1)}${c.unit}`;
+    return `<div class="compare-item">
+      <div class="compare-metric-name">${c.name}</div>
+      <div class="compare-values">
+        <span style="color:var(--text)">${fmt(c.cur,1)}${c.unit}</span>
+        <span class="compare-vs">vs ${fmt(c.prev,1)}${c.unit}</span>
+      </div>
+      <div style="margin-top:6px"><span class="compare-delta ${dClass}">${delta === 0 ? 'No change' : (better?'▼ ':'▲ ')+Math.abs(fmt(delta,1))+c.unit}</span></div>
+    </div>`;
+  }).join('');
+}
+
+// =================== AI INSIGHT ===================
+async function getAIInsight() {
+  const btn = document.getElementById('ai-btn');
+  btn.disabled = true;
+
+  const dev = DATA.developers[currentDev];
+  const m = getMetric(currentDev, currentMonth);
+  const monthLabel = currentMonth === '2026-03' ? 'March 2026' : 'April 2026';
+
+  document.getElementById('ai-insight').innerHTML = `
+    <div class="ai-loading">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+      <span style="color:var(--muted);font-size:13px">Analysing ${dev.name}'s productivity signals...</span>
+    </div>`;
+
+  const prompt = `You are a developer productivity coach. Analyze this developer's metrics and give a sharp, useful 2-3 sentence interpretation.
+
+Developer: ${dev.name} (${dev.level}, ${dev.service}, ${dev.team})
+Month: ${monthLabel}
+Pattern: ${m.pattern}
+Lead time: ${fmt(m.lead)} days (PR open → prod deploy)
+Cycle time: ${fmt(m.cycle)} days (issue start → done)
+PR throughput: ${m.prs} merged PRs
+Deployment frequency: ${m.deploys} prod deployments
+Bug rate: ${(m.bugRate*100).toFixed(0)}% (escaped bugs / issues done)
+
+Write 2-3 sharp sentences. Start with the most important signal. Be specific, not generic. Do NOT use bullet points. Do NOT mention the developer's name. Speak directly to them (use "your" and "you"). Focus on what the metrics suggest about the underlying workflow, not just what the numbers are.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 200,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || 'Unable to generate insight.';
+
+    document.getElementById('ai-insight').innerHTML = `
+      <div style="font-size:15px;line-height:1.75;color:var(--text)">${text}</div>
+      <div style="margin-top:12px;display:flex;align-items:center;gap:6px">
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">Generated by</span>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--accent)">claude-sonnet</span>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">· ${monthLabel}</span>
+      </div>`;
+
+    btn.textContent = '↺ Regenerate';
+    btn.innerHTML = '<span>↺</span> Regenerate';
+  } catch(e) {
+    document.getElementById('ai-insight').innerHTML = `
+      <div style="font-size:14px;line-height:1.7;color:var(--muted)">
+        Could not connect to AI service. Here's the rule-based interpretation:<br><br>
+        <span style="color:var(--text)">${getRuleBasedInsight(m, dev)}</span>
+      </div>`;
+  }
+  btn.disabled = false;
+}
+
+function getRuleBasedInsight(m, dev) {
+  const patterns = {
+    'Healthy flow': `Your metrics are in a strong range — a ${fmt(m.lead)}-day lead time and ${fmt(m.cycle)}-day cycle time show the work is moving cleanly from code to production. Deployment frequency is consistent and no bugs escaped, which suggests your quality gates are working. The main thing to watch is whether PR size stays manageable as work volume grows.`,
+    'Quality watch': `Your velocity metrics are solid, but an escaped bug this month signals a gap in your pre-production safety net. A ${fmt(m.cycle)}-day cycle time means you're shipping regularly — the question is whether the bug was a test gap, an edge case, or a release config issue. Diagnosing the root cause is more valuable than just closing the ticket.`,
+    'Needs review': `A ${fmt(m.cycle)}-day cycle time is the clearest signal here — work is spending more time in progress than it needs to. This often points to ticket scope being too large, blockers not surfacing early enough, or unclear acceptance criteria. Before addressing speed, it's worth checking whether there are unspoken dependencies slowing the work down.`,
+  };
+  return patterns[m.pattern] || patterns['Healthy flow'];
+}
+
+// =================== MANAGER VIEW ===================
+function renderManagerView() {
+  const month = currentMonth;
+  const monthLabel = month === '2026-03' ? 'Mar 2026' : 'Apr 2026';
+  document.getElementById('mgr-month-label').textContent = `${monthLabel === 'Mar 2026' ? 'March 2026' : 'April 2026'} · 3 teams · 8 developers`;
+  document.getElementById('mgr-period').textContent = monthLabel;
+
+  const mgrIds = Object.keys(DATA.managers);
+  document.getElementById('manager-grid').innerHTML = mgrIds.map(mid => {
+    const mgr = DATA.managers[mid];
+    const mm = DATA.managerMetrics[`${mid}|${month}`];
+    if(!mm) return '';
+    const sc = signalClass(mm.signal);
+    return `<div class="manager-card ${mid === 'MGR-01' ? '' : ''}">
+      <div class="manager-name">${mgr.name}</div>
+      <div class="manager-team">${mgr.team} · ${mgr.devs.length} devs</div>
+      <div class="manager-stats">
+        <div class="manager-stat-row">
+          <span class="manager-stat-label">Avg lead time</span>
+          <span class="manager-stat-value" style="color:var(--accent2)">${fmt(mm.lead)} days</span>
+        </div>
+        <div class="manager-stat-row">
+          <span class="manager-stat-label">Avg cycle time</span>
+          <span class="manager-stat-value" style="color:var(--accent)">${fmt(mm.cycle)} days</span>
+        </div>
+        <div class="manager-stat-row">
+          <span class="manager-stat-label">Avg bug rate</span>
+          <span class="manager-stat-value" style="color:${mm.bugRate>0.3?'var(--danger)':mm.bugRate>0?'var(--warn)':'var(--success)'}">${(mm.bugRate*100).toFixed(0)}%</span>
+        </div>
+      </div>
+      <div class="signal-badge ${sc}">${mm.signal}</div>
+    </div>`;
+  }).join('');
+
+  // All-devs lead time ranking
+  const allRows = Object.keys(DATA.developers).map(id => {
+    const m = getMetric(id, month);
+    if(!m) return null;
+    return { name: DATA.developers[id].name, value: m.lead, id };
+  }).filter(Boolean).sort((a,b) => a.value - b.value);
+
+  const max = Math.max(...allRows.map(r=>r.value));
+  document.getElementById('mgr-bar-chart').innerHTML = allRows.map(r => {
+    const pct = (r.value/max*100).toFixed(1);
+    const col = r.value < 3 ? 'var(--success)' : r.value < 4.5 ? 'var(--accent2)' : r.value < 5.5 ? 'var(--warn)' : 'var(--danger)';
+    return `<div class="bar-row">
+      <div class="bar-label">${r.name}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%;background:${col}">
+          <span class="bar-val">${fmt(r.value)}</span>
+        </div>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);text-align:right">${fmt(r.value)}d</div>
+    </div>`;
+  }).join('');
+}
+
+// =================== TAB + MONTH CONTROL ===================
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', (i===0 && tab==='ic') || (i===1 && tab==='manager'));
+  });
+  document.getElementById('page-ic').classList.toggle('active', tab==='ic');
+  document.getElementById('page-manager').classList.toggle('active', tab==='manager');
+  if(tab === 'manager') renderManagerView();
+}
+
+function setMonth(month) {
+  currentMonth = month;
+  document.getElementById('mb-mar').classList.toggle('active', month==='2026-03');
+  document.getElementById('mb-apr').classList.toggle('active', month==='2026-04');
+  if(currentTab === 'ic') renderIC();
+  else renderManagerView();
+}
+
+// =================== INIT ===================
+renderIC();
+</script>
+</body>
+</html>
